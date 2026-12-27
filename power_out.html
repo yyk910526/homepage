@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闭合电路——电源输出功率特性实验</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 5px;
+            background-color: #f0f8ff;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        /* 虚拟动画面板：电路图在左、数据框紧贴其右侧 */
+        #animationPanel {
+            width: 95vw;
+            margin: 5px auto;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        #animationPanel svg {
+            flex: 0 0 auto;
+            width: auto;
+            height: 270px;
+        }
+
+        .side-panel {
+            flex: 0 0 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* 大字号数据栏（电路图正右边） */
+        .readout-box {
+            background: #e6f3ff;
+            border: 1px solid #b8daff;
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+
+        .readout-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            line-height: 1.8;
+        }
+
+        .readout-line .rl {
+            font-size: 17px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .readout-line .rv {
+            font-size: 26px;
+            font-weight: bold;
+            color: #007bff;
+            white-space: nowrap;
+        }
+
+        /* 图表容器 */
+        #chartContainer {
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .chart-container {
+            flex: 1 1 30%;
+            min-width: 300px;
+            height: 52vh;
+            position: relative;
+            background-color: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 分析工具栏 */
+        .analysis-toolbar {
+            display: none;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            margin: 5px auto;
+            width: 95vw;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 40px;
+            flex-wrap: wrap;
+        }
+
+        .analysis-toolbar.show {
+            display: flex;
+        }
+
+        .analysis-buttons-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .analysis-button {
+            padding: 8px 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            background: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+            font-size: 14px;
+            transition: all 0.2s;
+            width: auto;
+            text-align: center;
+        }
+
+        .analysis-button.enabled {
+            background-color: #007bff;
+            color: white;
+            border-color: #0056b3;
+            cursor: pointer;
+        }
+
+        .analysis-button.enabled:hover {
+            background-color: #0056b3;
+        }
+
+        .analysis-results {
+            display: none;
+            padding: 5px 15px;
+            background: #fff;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            text-align: left;
+            margin-left: 20px;
+        }
+
+        .analysis-results.show {
+            display: block;
+        }
+
+        .analysis-results .result-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin: 4px 0;
+        }
+
+        .analysis-results .result-item {
+            font-size: 14px;
+            padding: 3px 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            white-space: nowrap;
+        }
+
+        /* 标题 */
+        .title-container {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            margin: 0;
+            color: #007bff;
+        }
+
+        .designer {
+            font-size: 20px;
+            color: #2401e9;
+            margin-left: 20px;
+            font-family: 'Brush Script MT', cursive;
+            font-style: italic;
+        }
+
+        /* 按钮容器 */
+        .button-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px auto 0;
+            justify-content: center;
+            width: 95vw;
+            padding: 0;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .green-button, .drag-mode-button, .zoom-mode-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .green-button:hover {
+            background-color: #218838;
+        }
+
+        .green-button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .drag-mode-button.selecting {
+            background-color: #007bff !important;
+        }
+    </style>
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js" as="script">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js" as="script">
+    <script>
+        // 禁用右键菜单
+        document.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+        });
+
+        // 禁用F12、Ctrl+Shift+I、Ctrl+U
+        document.onkeydown = function (e) {
+            if (e.keyCode == 123 || (e.ctrlKey && e.shiftKey && e.keyCode == 73) || (e.ctrlKey && e.keyCode == 85)) {
+                return false;
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="title-container">
+        <h1>闭合电路——电源输出功率特性实验</h1>
+        <span class="designer">杨燕琨老师设计</span>
+    </div>
+    <div class="button-container">
+        <div class="button-group">
+            <button id="connectButton" class="green-button">连接设备</button>
+            <button id="drawAndDataButton" class="green-button" disabled>采集数据</button>
+            <button id="clearDataButton" class="green-button">清除数据</button>
+            <button id="exportDataButton" class="green-button">保存数据</button>
+            <button id="dragModeButton" class="drag-mode-button">图像拖动模式</button>
+            <button id="zoomModeButton" class="zoom-mode-button">整体缩放</button>
+            <button id="autoScaleButton" class="zoom-mode-button">自动缩放</button>
+        </div>
+    </div>
+    <div class="analysis-toolbar">
+        <div class="analysis-buttons-container">
+            <button id="prFitButton" class="analysis-button" data-analysis="theory">理论拟合（P-R 图）</button>
+            <button id="quadFitButton" class="analysis-button" data-analysis="quadratic">二次拟合（P-I 图）</button>
+            <button id="linearFitButton" class="analysis-button" data-analysis="linear">线性拟合（U-I 图）</button>
+        </div>
+        <div class="analysis-results"></div>
+    </div>
+
+    <!-- 虚拟电路动画：电流方向为正极→外电路→负极；滑片随阻值移动；表盘指针随读数偏转 -->
+    <div id="animationPanel">
+        <svg id="circuitSvg" viewBox="0 0 960 310" preserveAspectRatio="xMidYMid meet">
+            <defs>
+                <!-- 方格纸底纹 -->
+                <pattern id="gridPat" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M24 0 H0 V24" fill="none" stroke="#dce9f2" stroke-width="1" />
+                </pattern>
+                <!-- 电池与铜帽 -->
+                <linearGradient id="cellBody" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4a86c8" />
+                    <stop offset="100%" stop-color="#1c3c5a" />
+                </linearGradient>
+                <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f5c07a" />
+                    <stop offset="100%" stop-color="#c97a10" />
+                </linearGradient>
+                <!-- 仪表：金属表圈与表盘 -->
+                <linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#eef2f4" />
+                    <stop offset="100%" stop-color="#8fa0ad" />
+                </linearGradient>
+                <radialGradient id="gaugeFace" cx="50%" cy="38%" r="75%">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="100%" stop-color="#dde6ea" />
+                </radialGradient>
+                <!-- 定值电阻、变阻器、滑片旋钮 -->
+                <linearGradient id="resGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fbfdfe" />
+                    <stop offset="100%" stop-color="#dfe7ec" />
+                </linearGradient>
+                <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f9e27d" />
+                    <stop offset="100%" stop-color="#d4ac0d" />
+                </linearGradient>
+                <radialGradient id="knobGrad" cx="35%" cy="30%" r="80%">
+                    <stop offset="0%" stop-color="#ff9a8f" />
+                    <stop offset="100%" stop-color="#b93326" />
+                </radialGradient>
+                <!-- 柔和阴影 -->
+                <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+                    <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#2c3e50" flood-opacity="0.28" />
+                </filter>
+            </defs>
+
+            <!-- 方格纸底纹背景（纯白底） -->
+            <rect x="0" y="0" width="960" height="310" rx="14" fill="#ffffff" />
+            <rect x="0" y="0" width="960" height="310" rx="14" fill="url(#gridPat)" opacity="0.6" />
+
+            <!-- 导线（在元件处留缺口） -->
+            <g stroke="#2c3e50" stroke-width="3" fill="none" stroke-linecap="round">
+                <path d="M140,70 H196" />
+                <path d="M296,70 H380" />
+                <path d="M460,70 H666" />
+                <path d="M734,70 H820" />
+                <path d="M820,70 V200" />
+                <path d="M820,200 H140" />
+                <path d="M140,200 V70" />
+            </g>
+
+            <!-- 电流红点（带光晕）：从正极出发，经外电路回到负极 -->
+            <g id="currentGroup" stroke-dasharray="0.5 20" stroke-linecap="round" fill="none">
+                <path d="M296,70 H820 V200 H140 V70 H196" stroke="rgba(231,76,60,0.16)" stroke-width="10" />
+                <path d="M296,70 H820 V200 H140 V70 H196" stroke="#ff5044" stroke-width="4.5" />
+            </g>
+
+            <!-- 电流方向箭头（顺时针：顶右→右侧下→底左→左侧上） -->
+            <g fill="#ff6b61">
+                <polygon points="312,63 312,77 326,70" />
+                <polygon points="812,122 828,122 820,136" />
+                <polygon points="268,193 268,207 254,200" />
+                <polygon points="133,138 147,138 140,124" />
+            </g>
+
+            <!-- 电源：两节形象化干电池串联（左负右正），带高光与铜帽 -->
+            <g filter="url(#softShadow)">
+                <rect x="196" y="48" width="44" height="44" rx="6" fill="url(#cellBody)" stroke="#14293e" stroke-width="1.5" />
+                <rect x="199" y="51" width="38" height="15" rx="4" fill="rgba(255,255,255,0.25)" />
+                <rect x="240" y="58" width="7" height="24" rx="2.5" fill="url(#copper)" />
+                <rect x="247" y="48" width="43" height="44" rx="6" fill="url(#cellBody)" stroke="#14293e" stroke-width="1.5" />
+                <rect x="250" y="51" width="37" height="15" rx="4" fill="rgba(255,255,255,0.25)" />
+                <rect x="290" y="58" width="7" height="24" rx="2.5" fill="url(#copper)" />
+                <text x="218" y="76" font-size="10" font-weight="bold" fill="#eef6fc" text-anchor="middle">1.5V</text>
+                <text x="268" y="76" font-size="10" font-weight="bold" fill="#eef6fc" text-anchor="middle">1.5V</text>
+            </g>
+            <circle cx="183" cy="41" r="9.5" fill="white" stroke="#2c3e50" stroke-width="1.5" />
+            <text x="183" y="46.5" font-size="13" font-weight="bold" fill="#2c3e50" text-anchor="middle">−</text>
+            <circle cx="303" cy="41" r="9.5" fill="white" stroke="#c0392b" stroke-width="1.5" />
+            <text x="303" y="46.5" font-size="13" font-weight="bold" fill="#c0392b" text-anchor="middle">+</text>
+            <text x="243" y="30" font-size="14" font-weight="bold" fill="#34495e" text-anchor="middle">电源 E（两节干电池串联）</text>
+
+            <!-- R₀ 定值电阻（欧式符号，带立体渐变） -->
+            <g filter="url(#softShadow)">
+                <rect x="380" y="60" width="80" height="20" rx="3" fill="url(#resGrad)" stroke="#2c3e50" stroke-width="2.5" />
+            </g>
+            <text x="420" y="40" font-size="14" font-weight="bold" fill="#34495e" text-anchor="middle">R₀ = 100 Ω</text>
+
+            <!-- 电流表：金属表圈 + 玻璃反光表盘，指针随电流偏转 -->
+            <g transform="translate(700,70)" filter="url(#softShadow)">
+                <circle r="36" fill="url(#bezelGrad)" stroke="#4a5a68" stroke-width="1.5" />
+                <circle r="29" fill="url(#gaugeFace)" stroke="#90a0aa" stroke-width="1" />
+                <g stroke="#5d6d7e" stroke-width="2">
+                    <line y1="-24" y2="-29" transform="rotate(-60)" />
+                    <line y1="-24" y2="-29" transform="rotate(-40)" />
+                    <line y1="-24" y2="-29" transform="rotate(-20)" />
+                    <line y1="-24" y2="-29" />
+                    <line y1="-24" y2="-29" transform="rotate(20)" />
+                    <line y1="-24" y2="-29" transform="rotate(40)" />
+                    <line y1="-24" y2="-29" transform="rotate(60)" />
+                </g>
+                <g id="amNeedle">
+                    <line y1="10" y2="-25" stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round" />
+                    <circle r="4.5" fill="#2c3e50" />
+                    <circle r="1.8" fill="#cfd8dc" />
+                </g>
+                <ellipse cx="-7" cy="-12" rx="14" ry="8" fill="rgba(255,255,255,0.35)" />
+                <text y="22" font-size="13" font-weight="bold" fill="#2c3e50" text-anchor="middle">A</text>
+            </g>
+            <text id="tI" x="700" y="126" font-size="14" text-anchor="middle" fill="#c0392b" font-weight="bold">I = 0.0 mA</text>
+
+            <!-- 滑动变阻器：金黄绕线电阻体（顶部高光），滑片随阻值滑动 -->
+            <g filter="url(#softShadow)">
+                <rect x="330" y="183" width="300" height="34" rx="6" fill="url(#goldGrad)" stroke="#9a7d0a" stroke-width="2" />
+                <rect x="333" y="186" width="294" height="9" rx="4.5" fill="rgba(255,255,255,0.38)" />
+            </g>
+            <g id="winding"></g>
+            <circle cx="334" cy="200" r="5" fill="#2c3e50" />
+            <circle cx="626" cy="200" r="5" fill="#2c3e50" />
+            <text id="tR" x="480" y="128" font-size="14" text-anchor="middle" fill="#007bff" font-weight="bold">R = 0 Ω</text>
+            <text x="795" y="175" font-size="13" text-anchor="end" fill="#6c757d">滑动变阻器（0~1000 Ω）</text>
+            <!-- 滑片引出导线与右端接线柱相连（限流接法） -->
+            <path id="wiperWire" d="M335,134 V105 H626 V183" fill="none" stroke="#2c3e50" stroke-width="2.5" stroke-linejoin="round" />
+            <circle cx="626" cy="183" r="4.5" fill="#2c3e50" />
+            <g id="wiperGroup" transform="translate(335,0)" filter="url(#softShadow)">
+                <line x1="0" y1="150" x2="0" y2="172" stroke="#7f8c8d" stroke-width="4" stroke-linecap="round" />
+                <polygon points="-7,170 7,170 0,183" fill="#2c3e50" />
+                <circle cy="142" r="9" fill="url(#knobGrad)" stroke="#8e2b20" stroke-width="1.5" />
+                <circle cy="138" r="2.5" fill="rgba(255,255,255,0.75)" />
+            </g>
+
+            <!-- 电压表：并联在滑动变阻器两端，指针随路端电压偏转 -->
+            <g stroke="#2c3e50" stroke-width="2.5" fill="none">
+                <path d="M330,217 V255 H450" />
+                <path d="M510,255 H630 V217" />
+            </g>
+            <g transform="translate(480,255)" filter="url(#softShadow)">
+                <circle r="35" fill="url(#bezelGrad)" stroke="#4a5a68" stroke-width="1.5" />
+                <circle r="28" fill="url(#gaugeFace)" stroke="#90a0aa" stroke-width="1" />
+                <g stroke="#5d6d7e" stroke-width="2">
+                    <line y1="-23" y2="-28" transform="rotate(-60)" />
+                    <line y1="-23" y2="-28" transform="rotate(-40)" />
+                    <line y1="-23" y2="-28" transform="rotate(-20)" />
+                    <line y1="-23" y2="-28" />
+                    <line y1="-23" y2="-28" transform="rotate(20)" />
+                    <line y1="-23" y2="-28" transform="rotate(40)" />
+                    <line y1="-23" y2="-28" transform="rotate(60)" />
+                </g>
+                <g id="vmNeedle">
+                    <line y1="9" y2="-24" stroke="#e74c3c" stroke-width="2.5" stroke-linecap="round" />
+                    <circle r="4" fill="#2c3e50" />
+                    <circle r="1.6" fill="#cfd8dc" />
+                </g>
+                <ellipse cx="-6" cy="-11" rx="13" ry="7" fill="rgba(255,255,255,0.35)" />
+                <text y="19" font-size="12" font-weight="bold" fill="#2c3e50" text-anchor="middle">V</text>
+            </g>
+            <text id="tU" x="480" y="302" font-size="14" text-anchor="middle" fill="#c0392b" font-weight="bold">U = 0.00 V</text>
+        </svg>
+        <!-- 右侧栏：大字号实时数据 -->
+        <div class="side-panel">
+            <div class="readout-box">
+                <div class="readout-line"><span class="rl">电流 I</span><span class="rv" id="vI">0.00 mA</span></div>
+                <div class="readout-line"><span class="rl">电压 U</span><span class="rv" id="vU">0.000 V</span></div>
+                <div class="readout-line"><span class="rl">电阻 R</span><span class="rv" id="vR">0 Ω</span></div>
+                <div class="readout-line"><span class="rl">功率 P</span><span class="rv" id="vP">0.00 mW</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chartContainer">
+        <div class="chart-container"><canvas id="chartPR"></canvas></div>
+        <div class="chart-container"><canvas id="chartPI"></canvas></div>
+        <div class="chart-container"><canvas id="chartUI"></canvas></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+
+    <script>
+        // ================= 全局状态 =================
+        const SERVICE_UUID = 'cddf1001-30f7-4671-8b43-5e40ba53514a';
+        const CHAR_UUID = 'cddf1002-30f7-4671-8b43-5e40ba53514a';
+
+        let bluetoothDevice = null;
+        let characteristic = null;
+        let recording = false;          // 是否正在采集数据（暂停后所有显示与动画冻结）
+        let allPoints = [];              // {R, P, I, U}
+        let latest = { R: 0, P: 0, I: 0, U: 0 };
+        let dirty = false;
+        let lastChartUpdate = 0;
+
+        let prChart, piChart, uiChart;
+
+        // 交互状态
+        let isSelectMode = false;
+        let isDragging = false;
+        let isXAxisZoomMode = false;
+        let selectionStart = null;     // 拖动框选过程（x 值）
+        let selectionEnd = null;
+        let selectedChart = null;
+        let selMinX = null, selMaxX = null; // 已完成的框选范围（对应 selectedChart）
+        let startX, startY, startXMin, startXMax, startYMin, startYMax;
+
+        // 动画状态
+        let dotOffset = 0;             // 电流红点位置
+        let targetR = 0;               // 滑片目标位置对应的阻值
+        let displayR = 0;              // 平滑显示的阻值
+        let displayI = 0, displayU = 0; // 指针平滑值
+        const wiperGroup = document.getElementById('wiperGroup');
+        const wiperWire = document.getElementById('wiperWire');
+        const currentGroup = document.getElementById('currentGroup');
+        const amNeedle = document.getElementById('amNeedle');
+        const vmNeedle = document.getElementById('vmNeedle');
+        const tI = document.getElementById('tI');
+        const tU = document.getElementById('tU');
+        const tR = document.getElementById('tR');
+
+        const vI = document.getElementById('vI');
+        const vU = document.getElementById('vU');
+        const vR = document.getElementById('vR');
+        const vP = document.getElementById('vP');
+        const analysisResults = document.querySelector('.analysis-results');
+        const quadFitButton = document.getElementById('quadFitButton');
+        const linearFitButton = document.getElementById('linearFitButton');
+        const prFitButton = document.getElementById('prFitButton');
+        const drawAndDataButton = document.getElementById('drawAndDataButton');
+
+        // 滑动变阻器绕线纹理（生成斜线，模拟绕线电阻体）
+        (function buildWinding() {
+            const g = document.getElementById('winding');
+            for (let x = 346; x <= 614; x += 19) {
+                const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                l.setAttribute('x1', x); l.setAttribute('y1', 187);
+                l.setAttribute('x2', x + 11); l.setAttribute('y2', 213);
+                l.setAttribute('stroke', '#a97818');
+                l.setAttribute('stroke-width', '1.5');
+                l.setAttribute('opacity', '0.55');
+                g.appendChild(l);
+            }
+        })();
+
+        // ================= 图表初始化 =================
+        function initializeCharts() {
+            // 框选高亮插件
+            const selectionPlugin = {
+                id: 'selection',
+                beforeDraw: (chart) => {
+                    if (selectedChart === chart && selectionStart && selectionEnd) {
+                        const ctx = chart.ctx;
+                        const chartArea = chart.chartArea;
+                        const startX = chart.scales.x.getPixelForValue(selectionStart.x);
+                        const endX = chart.scales.x.getPixelForValue(selectionEnd.x);
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(135, 206, 235, 0.2)';
+                        ctx.strokeStyle = 'rgba(135, 206, 235, 0.5)';
+                        ctx.lineWidth = 1;
+                        ctx.fillRect(Math.min(startX, endX), chartArea.top,
+                            Math.abs(endX - startX), chartArea.bottom - chartArea.top);
+                        ctx.strokeRect(Math.min(startX, endX), chartArea.top,
+                            Math.abs(endX - startX), chartArea.bottom - chartArea.top);
+                        ctx.restore();
+                    }
+                }
+            };
+            Chart.register(selectionPlugin);
+
+            const mk = (canvasId, xTitle, yTitle, color, label) => new Chart(
+                document.getElementById(canvasId).getContext('2d'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: label,
+                        data: [],
+                        backgroundColor: color,
+                        pointRadius: 3,
+                        pointBackgroundColor: color
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    plugins: { legend: { display: true, position: 'top' } },
+                    scales: {
+                        x: {
+                            type: 'linear', position: 'bottom',
+                            title: { display: true, text: xTitle }
+                        },
+                        y: {
+                            title: { display: true, text: yTitle }
+                        }
+                    }
+                }
+            });
+
+            prChart = mk('chartPR', '外电阻 R (Ω)', '输出功率 P (W)', '#007bff', 'P-R 图像');
+            piChart = mk('chartPI', '电流 I (A)', '输出功率 P (W)', '#dc3545', 'P-I 图像');
+            uiChart = mk('chartUI', '电流 I (A)', '路端电压 U (V)', '#17a2b8', 'U-I 图像');
+        }
+
+        function refreshCharts() {
+            prChart.data.datasets[0].data = allPoints.map(p => ({ x: p.R, y: p.P }));
+            piChart.data.datasets[0].data = allPoints.map(p => ({ x: p.I, y: p.P }));
+            uiChart.data.datasets[0].data = allPoints.map(p => ({ x: p.I, y: p.U }));
+            prChart.update('none');
+            piChart.update('none');
+            uiChart.update('none');
+        }
+
+        // ================= 蓝牙连接 =================
+        async function connectToDevice() {
+            try {
+                if (!navigator.bluetooth) {
+                    alert('您的浏览器不支持蓝牙功能，请使用Chrome浏览器');
+                    return;
+                }
+                if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                    await disconnectFromDevice();
+                    return;
+                }
+
+                console.log('正在请求蓝牙设备...');
+                try {
+                    bluetoothDevice = await navigator.bluetooth.requestDevice({
+                        filters: [{ namePrefix: 'yykdislab' }],
+                        optionalServices: [SERVICE_UUID]
+                    });
+                } catch (e) {
+                    if (e.name === 'NotFoundError') {
+                        // 找不到指定名称的设备时，允许选择所有设备（需手动确认 phyphox 实验板）
+                        bluetoothDevice = await navigator.bluetooth.requestDevice({
+                            acceptAllDevices: true,
+                            optionalServices: [SERVICE_UUID]
+                        });
+                    } else {
+                        throw e;
+                    }
+                }
+
+                console.log('正在连接到GATT服务器...');
+                const server = await bluetoothDevice.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                characteristic = await service.getCharacteristic(CHAR_UUID);
+                await characteristic.startNotifications();
+                characteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+                console.log('连接成功');
+                document.getElementById('connectButton').textContent = '断开设备';
+                drawAndDataButton.disabled = false;
+            } catch (error) {
+                console.error('蓝牙连接错误:', error);
+                alert('连接失败: ' + error.message);
+                bluetoothDevice = null;
+                characteristic = null;
+            }
+        }
+
+        async function disconnectFromDevice() {
+            try {
+                if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                    if (characteristic) {
+                        try { await characteristic.stopNotifications(); } catch (e) { console.error(e); }
+                    }
+                    bluetoothDevice.gatt.disconnect();
+                }
+            } catch (error) {
+                console.error('断开连接错误:', error);
+            } finally {
+                onDisconnected();
+            }
+        }
+
+        function onDisconnected() {
+            console.log('设备已断开连接');
+            document.getElementById('connectButton').textContent = '连接设备';
+            drawAndDataButton.disabled = true;
+            recording = false;
+            drawAndDataButton.textContent = '采集数据';
+            bluetoothDevice = null;
+            characteristic = null;
+        }
+
+        document.getElementById('connectButton').addEventListener('click', function () {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                disconnectFromDevice();
+            } else {
+                connectToDevice();
+            }
+        });
+
+        // ================= 数据接收 =================
+        // ESP32 发送四个 float32（小端）：R(Ω)、P(W)、I(A)、U(V)
+        // 与 capacity_time 一致：仅在“采集数据”进行中处理数据，暂停后数值与动画全部冻结
+        function handleCharacteristicValueChanged(event) {
+            if (!recording) return;
+
+            try {
+                const dv = new DataView(event.target.value.buffer);
+                if (dv.byteLength < 16) return;
+                latest = {
+                    R: dv.getFloat32(0, true),
+                    P: dv.getFloat32(4, true),
+                    I: dv.getFloat32(8, true),
+                    U: dv.getFloat32(12, true)
+                };
+
+                updateValueDisplay();
+                updateSvgTexts();
+
+                // 滑片跟随实测阻值（限幅在 0-1000Ω）
+                if (isFinite(latest.R) && latest.R > 0) {
+                    targetR = Math.min(latest.R, 1000);
+                }
+
+                if (isFinite(latest.R) && isFinite(latest.P) &&
+                    isFinite(latest.I) && isFinite(latest.U) && latest.I > 0) {
+                    allPoints.push({ R: latest.R, P: latest.P, I: latest.I, U: latest.U });
+                    if (allPoints.length > 4000) allPoints.shift();
+                    dirty = true;
+                }
+            } catch (error) {
+                console.error('数据处理错误:', error);
+            }
+        }
+
+        function updateValueDisplay() {
+            const I = isFinite(latest.I) ? latest.I * 1000 : NaN;
+            const P = isFinite(latest.P) ? latest.P * 1000 : NaN;
+            const R = isFinite(latest.R) ? latest.R : NaN;
+            const U = isFinite(latest.U) ? latest.U : NaN;
+            vI.textContent = `${isFinite(I) ? I.toFixed(2) : '—'} mA`;
+            vU.textContent = `${isFinite(U) ? U.toFixed(3) : '—'} V`;
+            vR.textContent = `${isFinite(R) ? Math.min(R, 9999).toFixed(1) : '—'} Ω`;
+            vP.textContent = `${isFinite(P) ? P.toFixed(2) : '—'} mW`;
+        }
+
+        function updateSvgTexts() {
+            if (isFinite(latest.I) && latest.I > 0) {
+                tI.textContent = `I = ${(latest.I * 1000).toFixed(1)} mA`;
+            } else {
+                tI.textContent = 'I = 0.0 mA';
+            }
+            if (isFinite(latest.U)) {
+                tU.textContent = `U = ${latest.U.toFixed(2)} V`;
+            }
+            if (isFinite(latest.R) && latest.R > 0) {
+                tR.textContent = `R = ${Math.min(latest.R, 9999).toFixed(0)} Ω`;
+            }
+        }
+
+        // ================= 动画循环 =================
+        // 仅在采集进行中驱动动画；暂停后红点停止、指针与滑片冻结
+        let lastAnimT = performance.now();
+        function animLoop(t) {
+            const dt = Math.min(0.1, (t - lastAnimT) / 1000);
+            lastAnimT = t;
+
+            if (recording) {
+                // 红点（电流）沿“正极→外电路→负极”方向运动，快慢正比于电流
+                dotOffset -= Math.abs(latest.I) * 2200 * dt;
+                currentGroup.setAttribute('stroke-dashoffset', dotOffset);
+
+                // 滑片平滑移动，滑片引线始终连向右端接线柱
+                displayR += (targetR - displayR) * Math.min(1, dt * 10);
+                const frac = Math.max(0, Math.min(1, displayR / 1000));
+                const wx = 335 + 290 * frac;
+                wiperGroup.setAttribute('transform', `translate(${wx},0)`);
+                wiperWire.setAttribute('d', `M ${wx},134 V105 H626 V183`);
+
+                // 电流表（0~30mA）与电压表（0~3V）指针平滑偏转
+                displayI += (latest.I - displayI) * Math.min(1, dt * 8);
+                displayU += (latest.U - displayU) * Math.min(1, dt * 8);
+                const amAng = -60 + 120 * Math.max(0, Math.min(1, displayI / 0.03));
+                const vmAng = -60 + 120 * Math.max(0, Math.min(1, displayU / 3));
+                amNeedle.setAttribute('transform', `rotate(${amAng})`);
+                vmNeedle.setAttribute('transform', `rotate(${vmAng})`);
+            }
+
+            // 节流刷新图表
+            if (dirty && t - lastChartUpdate > 100) {
+                refreshCharts();
+                lastChartUpdate = t;
+                dirty = false;
+            }
+            requestAnimationFrame(animLoop);
+        }
+
+        // ================= 采集 / 清除 / 导出 =================
+        drawAndDataButton.addEventListener('click', () => {
+            if (!bluetoothDevice || !bluetoothDevice.gatt.connected) {
+                alert('请先连接设备');
+                return;
+            }
+            recording = !recording;
+            drawAndDataButton.textContent = recording ? '停止采集' : '采集数据';
+        });
+
+        document.getElementById('clearDataButton').addEventListener('click', () => {
+            allPoints = [];
+            [prChart, piChart, uiChart].forEach(c => {
+                c.data.datasets.length = 1;
+                c.data.datasets[0].data = []; // 清空散点数据，图表立即变空
+                c.update();
+            });
+            clearSelection(selectedChart);
+            analysisResults.innerHTML = '';
+            analysisResults.classList.remove('show');
+            // 重置动画状态
+            targetR = 0;
+            displayR = 0;
+        });
+
+        document.getElementById('exportDataButton').addEventListener('click', () => {
+            if (allPoints.length === 0) {
+                alert('没有数据可保存');
+                return;
+            }
+            const worksheet = XLSX.utils.aoa_to_sheet([
+                ['外电阻 R (Ω)', '输出功率 P (W)', '电流 I (A)', '路端电压 U (V)']
+            ]);
+            const data = allPoints.map(p => [p.R, p.P, p.I, p.U]);
+            XLSX.utils.sheet_add_aoa(worksheet, data, { origin: -1 });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, '实验数据');
+            XLSX.writeFile(workbook, '电源输出功率数据.xlsx');
+        });
+
+        // ================= 模式切换 =================
+        document.getElementById('dragModeButton').addEventListener('click', () => {
+            isSelectMode = !isSelectMode;
+            isDragging = false;
+            const dragModeButton = document.getElementById('dragModeButton');
+            const analysisToolbar = document.querySelector('.analysis-toolbar');
+
+            dragModeButton.textContent = isSelectMode ? '数据分析模式' : '图像拖动模式';
+            dragModeButton.classList.toggle('selecting', isSelectMode);
+            analysisToolbar.classList.toggle('show', isSelectMode);
+
+            if (!isSelectMode) {
+                analysisResults.classList.remove('show');
+                analysisResults.innerHTML = '';
+                [prChart, piChart, uiChart].forEach(c => {
+                    c.data.datasets.length = 1;
+                    c.update();
+                });
+                clearSelection(selectedChart);
+            }
+        });
+
+        document.getElementById('zoomModeButton').addEventListener('click', () => {
+            isXAxisZoomMode = !isXAxisZoomMode;
+            document.getElementById('zoomModeButton').textContent =
+                isXAxisZoomMode ? '横轴缩放' : '整体缩放';
+        });
+
+        // ================= 图表交互（拖动/缩放/框选） =================
+        function addChartEventListeners() {
+            [['chartPR', prChart], ['chartPI', piChart], ['chartUI', uiChart]].forEach(([id, chart]) => {
+                const canvas = document.getElementById(id);
+                canvas.addEventListener('mousedown', e => startDragging(e, chart));
+                canvas.addEventListener('mousemove', e => drag(e, chart));
+                canvas.addEventListener('mouseup', e => stopDragging(e, chart));
+                canvas.addEventListener('mouseleave', e => stopDragging(e, chart));
+                canvas.addEventListener('wheel', e => handleWheel(e, chart));
+                canvas.addEventListener('contextmenu', e => {
+                    e.preventDefault();
+                    clearSelection(chart);
+                });
+            });
+        }
+
+        function startDragging(e, chart) {
+            if (e.button !== 0) {
+                e.preventDefault();
+                return;
+            }
+            isDragging = true;
+            selectedChart = chart;
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+
+            if (isSelectMode) {
+                selectionStart = { x: chart.scales.x.getValueForPixel(x) };
+                selectionEnd = { ...selectionStart };
+            } else {
+                const y = e.clientY - rect.top;
+                startX = x;
+                startY = y;
+                startXMin = chart.scales.x.min;
+                startXMax = chart.scales.x.max;
+                startYMin = chart.scales.y.min;
+                startYMax = chart.scales.y.max;
+            }
+        }
+
+        function drag(e, chart) {
+            if (!isDragging || chart !== selectedChart) return;
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            if (isSelectMode) {
+                selectionEnd = { x: chart.scales.x.getValueForPixel(x) };
+                chart.update('none');
+            } else {
+                const dx = x - startX;
+                const dy = y - startY;
+                const chartArea = chart.chartArea;
+                const xRange = startXMax - startXMin;
+                const yRange = startYMax - startYMin;
+                const xShift = (dx / chartArea.width) * xRange;
+                const yShift = (dy / chartArea.height) * yRange;
+                chart.options.scales.x.min = startXMin - xShift;
+                chart.options.scales.x.max = startXMax - xShift;
+                chart.options.scales.y.min = startYMin + yShift;
+                chart.options.scales.y.max = startYMax + yShift;
+                chart.update('none');
+            }
+        }
+
+        function stopDragging(e, chart) {
+            if (!isDragging || chart !== selectedChart) return;
+
+            if (isSelectMode && selectionStart && selectionEnd) {
+                selMinX = Math.min(selectionStart.x, selectionEnd.x);
+                selMaxX = Math.max(selectionStart.x, selectionEnd.x);
+                if (selMaxX - selMinX > 0) {
+                    updateFitButtonStates();
+                }
+            }
+            isDragging = false;
+        }
+
+        function handleWheel(e, chart) {
+            e.preventDefault();
+            if (!chart.chartArea) return;
+            const rect = e.target.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            if (mouseX < chart.chartArea.left || mouseX > chart.chartArea.right ||
+                mouseY < chart.chartArea.top || mouseY > chart.chartArea.bottom) return;
+
+            const xScale = chart.scales.x;
+            const yScale = chart.scales.y;
+            const mouseXValue = xScale.getValueForPixel(mouseX);
+            const mouseYValue = yScale.getValueForPixel(mouseY);
+            const zoomIntensity = 0.1;
+            const zoomFactor = e.deltaY > 0 ? (1 + zoomIntensity) : (1 - zoomIntensity);
+
+            const xMin = xScale.min, xMax = xScale.max;
+            chart.options.scales.x.min = mouseXValue - (mouseXValue - xMin) * zoomFactor;
+            chart.options.scales.x.max = mouseXValue + (xMax - mouseXValue) * zoomFactor;
+
+            if (!isXAxisZoomMode) {
+                const yMin = yScale.min, yMax = yScale.max;
+                chart.options.scales.y.min = mouseYValue - (mouseYValue - yMin) * zoomFactor;
+                chart.options.scales.y.max = mouseYValue + (yMax - mouseYValue) * zoomFactor;
+            }
+            chart.update('none');
+        }
+
+        function clearSelection(chart) {
+            if (chart && chart === selectedChart) {
+                selectionStart = null;
+                selectionEnd = null;
+                selMinX = selMaxX = null;
+                if (chart.data.datasets.length > 1) {
+                    chart.data.datasets.length = 1;
+                    chart.update();
+                }
+                updateFitButtonStates();
+            }
+        }
+
+        function updateFitButtonStates() {
+            const hasSel = selMinX !== null && selMaxX !== null && selMaxX > selMinX;
+            quadFitButton.classList.toggle('enabled', hasSel && selectedChart === piChart);
+            linearFitButton.classList.toggle('enabled', hasSel && selectedChart === uiChart);
+            prFitButton.classList.toggle('enabled', hasSel && selectedChart === prChart);
+        }
+
+        // ================= 数据拟合 =================
+        const fmt = v => Number(v.toPrecision(4));
+
+        function gauss3(M) {
+            // 求解 3x3 线性方程组（M 为 3x4 增广矩阵）
+            for (let col = 0; col < 3; col++) {
+                let piv = col;
+                for (let r = col + 1; r < 3; r++) {
+                    if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+                }
+                if (Math.abs(M[piv][col]) < 1e-15) return null;
+                [M[col], M[piv]] = [M[piv], M[col]];
+                for (let r = col + 1; r < 3; r++) {
+                    const f = M[r][col] / M[col][col];
+                    for (let c = col; c < 4; c++) M[r][c] -= f * M[col][c];
+                }
+            }
+            const x = [0, 0, 0];
+            for (let r = 2; r >= 0; r--) {
+                let s = M[r][3];
+                for (let c = r + 1; c < 3; c++) s -= M[r][c] * x[c];
+                x[r] = s / M[r][r];
+            }
+            return x;
+        }
+
+        // 二次拟合 P = a·I² + b·I + c（对 x 归一化以保证数值稳定性）
+        function quadraticFit(pts) {
+            const n = pts.length;
+            if (n < 3) return null;
+            const xMax = Math.max(...pts.map(p => Math.abs(p.x))) || 1;
+
+            let S1 = 0, Su = 0, Su2 = 0, Su3 = 0, Su4 = 0, Sy = 0, Suy = 0, Su2y = 0;
+            pts.forEach(p => {
+                const u = p.x / xMax, y = p.y;
+                Su += u; Su2 += u * u; Su3 += u * u * u; Su4 += u * u * u * u;
+                Sy += y; Suy += u * y; Su2y += u * u * y;
+                S1 += 1;
+            });
+
+            const sol = gauss3([
+                [Su4, Su3, Su2, Su2y],
+                [Su3, Su2, Su, Suy],
+                [Su2, Su, S1, Sy]
+            ]);
+            if (!sol) return null;
+            const [A, B, C] = sol;
+            const a = A / (xMax * xMax), b = B / xMax, c = C;
+
+            const yMean = Sy / n;
+            let ssTot = 0, ssRes = 0;
+            pts.forEach(p => {
+                const yp = a * p.x * p.x + b * p.x + c;
+                ssTot += Math.pow(p.y - yMean, 2);
+                ssRes += Math.pow(p.y - yp, 2);
+            });
+            const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 1;
+            return { a, b, c, r2, n };
+        }
+
+        // 线性拟合 y = k·x + b
+        function linearFit(pts) {
+            const n = pts.length;
+            if (n < 2) return null;
+            let sx = 0, sy = 0, sxy = 0, sxx = 0;
+            pts.forEach(p => {
+                sx += p.x; sy += p.y; sxy += p.x * p.y; sxx += p.x * p.x;
+            });
+            const den = n * sxx - sx * sx;
+            if (Math.abs(den) < 1e-15) return null;
+            const k = (n * sxy - sx * sy) / den;
+            const b = (sy - k * sx) / n;
+            const yMean = sy / n;
+            let ssTot = 0, ssRes = 0;
+            pts.forEach(p => {
+                const yp = k * p.x + b;
+                ssTot += Math.pow(p.y - yMean, 2);
+                ssRes += Math.pow(p.y - yp, 2);
+            });
+            const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 1;
+            return { k, b, r2, n };
+        }
+
+        function appendFitCurve(chart, label, curve, color) {
+            const ds = {
+                type: 'line',
+                label: label,
+                data: curve,
+                borderColor: color,
+                borderWidth: 3,
+                pointRadius: 0,
+                showLine: true,
+                fill: false,
+                order: 0
+            };
+            if (chart.data.datasets.length > 1) {
+                chart.data.datasets[1] = ds;
+            } else {
+                chart.data.datasets.push(ds);
+            }
+            chart.update();
+        }
+
+        quadFitButton.addEventListener('click', () => {
+            if (!selectedChart || selectedChart !== piChart || selMinX === null) {
+                alert('请先在“数据分析模式”下，于 P-I 图上框选一段数据');
+                return;
+            }
+            const pts = allPoints
+                .filter(p => p.I >= selMinX && p.I <= selMaxX)
+                .map(p => ({ x: p.I, y: p.P }));
+            if (pts.length < 3) {
+                alert('选中的数据点不足 3 个，无法进行二次拟合');
+                return;
+            }
+            const res = quadraticFit(pts);
+            if (!res) {
+                alert('拟合失败，请检查数据');
+                return;
+            }
+            // 拟合曲线在整个数据范围内绘制，展示完整抛物线
+            const xs = allPoints.map(p => p.I);
+            const xMin = Math.min(...xs), xMax = Math.max(...xs);
+            const curve = [];
+            for (let i = 0; i <= 200; i++) {
+                const x = xMin + (xMax - xMin) * i / 200;
+                curve.push({ x, y: res.a * x * x + res.b * x + res.c });
+            }
+            appendFitCurve(piChart, '二次拟合', curve, '#6f42c1');
+
+            const html = `
+                <div class="result-container">
+                    <div class="result-item"><b>【P-I 二次拟合】</b></div>
+                    <div class="result-item">拟合方程: P = ${fmt(res.a)}·I² + ${fmt(res.b)}·I + ${fmt(res.c)}</div>
+                    <div class="result-item">电动势 E ≈ ${fmt(res.b)} V</div>
+                    <div class="result-item">内阻 r ≈ ${fmt(-res.a)} Ω</div>
+                    <div class="result-item">R² = ${res.r2.toFixed(4)}</div>
+                    <div class="result-item">数据点: ${res.n} 个</div>
+                    <div class="result-item">(理论 P = E·I − r·I²，理想情况 c ≈ 0)</div>
+                </div>`;
+            analysisResults.innerHTML += html;
+            analysisResults.classList.add('show');
+        });
+
+        linearFitButton.addEventListener('click', () => {
+            if (!selectedChart || selectedChart !== uiChart || selMinX === null) {
+                alert('请先在“数据分析模式”下，于 U-I 图上框选一段数据');
+                return;
+            }
+            const pts = allPoints
+                .filter(p => p.I >= selMinX && p.I <= selMaxX)
+                .map(p => ({ x: p.I, y: p.U }));
+            if (pts.length < 2) {
+                alert('选中的数据点不足 2 个，无法进行线性拟合');
+                return;
+            }
+            const res = linearFit(pts);
+            if (!res) {
+                alert('拟合失败，请检查数据');
+                return;
+            }
+            // 拟合曲线在整个数据范围内绘制，展示完整直线
+            const xs = allPoints.map(p => p.I);
+            const xMin = Math.min(...xs), xMax = Math.max(...xs);
+            const curve = [];
+            for (let i = 0; i <= 200; i++) {
+                const x = xMin + (xMax - xMin) * i / 200;
+                curve.push({ x, y: res.k * x + res.b });
+            }
+            appendFitCurve(uiChart, '线性拟合', curve, '#6f42c1');
+
+            const html = `
+                <div class="result-container">
+                    <div class="result-item"><b>【U-I 线性拟合】</b></div>
+                    <div class="result-item">拟合方程: U = ${fmt(res.k)}·I + ${fmt(res.b)}</div>
+                    <div class="result-item">电动势 E = ${fmt(res.b)} V（纵轴截距）</div>
+                    <div class="result-item">内阻 r = ${fmt(-res.k)} Ω（斜率绝对值）</div>
+                    <div class="result-item">R² = ${res.r2.toFixed(4)}</div>
+                    <div class="result-item">数据点: ${res.n} 个</div>
+                    <div class="result-item">(理论 U = E − r·I，可与 P-I 拟合结果互相印证)</div>
+                </div>`;
+            analysisResults.innerHTML += html;
+            analysisResults.classList.add('show');
+        });
+
+        // 理论拟合 P = E²·R/(R+r)²：对 r 网格扫描，每个 r 下 E² 有解析最优解
+        // 物理结论：当外电阻 R = r（内阻）时，输出功率最大，Pmax = E²/4r
+        function theoryFit(pts) {
+            const n = pts.length;
+            if (n < 3) return null;
+
+            const yMean = pts.reduce((s, p) => s + p.y, 0) / n;
+            let ssTot = 0;
+            pts.forEach(p => { ssTot += Math.pow(p.y - yMean, 2); });
+
+            let best = null;
+            for (let r = 1; r <= 500; r += 0.5) {
+                // 给定 r：P = E²·f(R)，f = R/(R+r)²，最小二乘得 E² = Σ(P·f)/Σ(f²)
+                let sf2 = 0, spf = 0;
+                pts.forEach(p => {
+                    const f = p.x / ((p.x + r) * (p.x + r));
+                    sf2 += f * f;
+                    spf += p.y * f;
+                });
+                if (sf2 <= 0) continue;
+                const c = spf / sf2; // E²
+                let sse = 0;
+                if (c > 0) {
+                    pts.forEach(p => {
+                        const m = c * p.x / ((p.x + r) * (p.x + r));
+                        sse += Math.pow(p.y - m, 2);
+                    });
+                } else {
+                    pts.forEach(p => { sse += p.y * p.y; });
+                }
+                if (!best || sse < best.sse) best = { r, c, sse };
+            }
+            if (!best || best.c <= 0) return null;
+
+            const E = Math.sqrt(best.c);
+            const r2 = ssTot > 0 ? 1 - best.sse / ssTot : 1;
+            const pmax = best.c / (4 * best.r); // Pmax = E²/4r，在 R = r 处
+            return { E, r: best.r, r2, n, pmax };
+        }
+
+        prFitButton.addEventListener('click', () => {
+            if (!selectedChart || selectedChart !== prChart || selMinX === null) {
+                alert('请先在“数据分析模式”下，于 P-R 图上框选一段数据');
+                return;
+            }
+            const pts = allPoints
+                .filter(p => p.R >= selMinX && p.R <= selMaxX)
+                .map(p => ({ x: p.R, y: p.P }));
+            if (pts.length < 3) {
+                alert('选中的数据点不足 3 个，无法进行理论拟合');
+                return;
+            }
+            const res = theoryFit(pts);
+            if (!res) {
+                alert('拟合失败，请检查数据');
+                return;
+            }
+            // 理论曲线在整个数据范围内绘制，完整呈现 R = r 处的峰值
+            const xs = allPoints.map(p => p.R);
+            const xMin = Math.min(...xs), xMax = Math.max(...xs);
+            const curve = [];
+            for (let i = 0; i <= 300; i++) {
+                const x = xMin + (xMax - xMin) * i / 300;
+                curve.push({ x, y: res.E * res.E * x / ((x + res.r) * (x + res.r)) });
+            }
+            appendFitCurve(prChart, '理论拟合', curve, '#6f42c1');
+
+            const html = `
+                <div class="result-container">
+                    <div class="result-item"><b>【P-R 理论拟合】</b></div>
+                    <div class="result-item">拟合方程: P = E²·R/(R+r)²</div>
+                    <div class="result-item">电动势 E = ${fmt(res.E)} V</div>
+                    <div class="result-item">内阻 r = ${fmt(res.r)} Ω</div>
+                    <div class="result-item">R² = ${res.r2.toFixed(4)}</div>
+                    <div class="result-item">数据点: ${res.n} 个</div>
+                </div>
+                <div class="result-container">
+                    <div class="result-item"><b>结论：当 R = r = ${fmt(res.r)} Ω 时输出功率最大</b></div>
+                    <div class="result-item">Pmax = E²/4r = ${fmt(res.pmax * 1000)} mW</div>
+                    <div class="result-item">(E、r 可与 U-I 线性拟合、P-I 二次拟合结果互相印证)</div>
+                </div>`;
+            analysisResults.innerHTML += html;
+            analysisResults.classList.add('show');
+        });
+
+        // ================= 自动缩放 =================
+        function autoScaleCharts() {
+            [[prChart, p => ({ x: p.R, y: p.P })],
+             [piChart, p => ({ x: p.I, y: p.P })],
+             [uiChart, p => ({ x: p.I, y: p.U })]].forEach(([chart, mapper]) => {
+                const pts = allPoints.map(mapper);
+                if (pts.length === 0) {
+                    delete chart.options.scales.x.min;
+                    delete chart.options.scales.x.max;
+                    delete chart.options.scales.y.min;
+                    delete chart.options.scales.y.max;
+                    chart.update('none');
+                    return;
+                }
+                const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+                const xMin = Math.min(...xs), xMax = Math.max(...xs);
+                const yMin = Math.min(...ys), yMax = Math.max(...ys);
+                const xPad = (xMax - xMin) * 0.05 || 1;
+                const yPad = (yMax - yMin) * 0.1 || 0.01;
+                chart.options.scales.x.min = xMin - xPad;
+                chart.options.scales.x.max = xMax + xPad;
+                chart.options.scales.y.min = Math.max(0, yMin - yPad);
+                chart.options.scales.y.max = yMax + yPad;
+                chart.update('none');
+            });
+        }
+        document.getElementById('autoScaleButton').addEventListener('click', autoScaleCharts);
+
+        // ================= 启动 =================
+        initializeCharts();
+        addChartEventListeners();
+        requestAnimationFrame(animLoop);
+    </script>
+</body>
+</html>
